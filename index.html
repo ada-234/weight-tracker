@@ -711,4 +711,69 @@
         });
         saveEntries();
         renderAll();
-        weig
+        weightInput.value = "";
+        dateInput.value = toLocalDatetimeValue(new Date());
+        formStatus.textContent = `${formatDisplayDate(isoStr)}（${fixedWeight.toFixed(1)} kg）で登録しました。`;
+      }
+    });
+
+    cancelEditBtn.addEventListener("click", () => {
+      exitEditMode(true);
+      renderHistory();
+      formStatus.textContent = "編集をキャンセルしました。";
+    });
+
+    document.getElementById("spanButtons").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-span]");
+      if (!btn) return;
+      selectedSpan = btn.dataset.span;
+      document.querySelectorAll("#spanButtons button").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      renderChart();
+      renderHistory();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `weight_tracker_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFileInput = document.getElementById("importFileInput");
+    document.getElementById("importTriggerBtn").addEventListener("click", () => {
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          entries = normalizeAndSort([...entries, ...parsed]);
+          saveEntries();
+          exitEditMode(true);
+          renderAll();
+          formStatus.textContent = "JSONデータを読み込み、日時順に統合しました。";
+        } catch (err) {
+          formStatus.textContent = "JSONファイルの読み込みに失敗しました。";
+        }
+        importFileInput.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    window.addEventListener("resize", renderChart);
+
+    dateInput.value = toLocalDatetimeValue(new Date());
+    loadEntries();
+    renderAll();
+  </script>
+</body>
+</html>
