@@ -13,6 +13,8 @@
       --muted: #64748b;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --edit: #0f766e;
+      --edit-hover: #115e59;
       --border: #e2e8f0;
       --danger: #dc2626;
     }
@@ -45,6 +47,11 @@
       border-radius: 12px;
       padding: 16px;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .card.editing-mode {
+      border-color: var(--edit);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
     }
 
     h1 {
@@ -99,6 +106,12 @@
       grid-column: 1 / -1;
     }
 
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
     label {
       font-size: 0.8rem;
       font-weight: 600;
@@ -129,12 +142,25 @@
     .btn-primary {
       background: var(--primary);
       color: #fff;
-      width: 100%;
-      margin-top: 6px;
+      flex: 1;
     }
 
     .btn-primary:hover {
       background: var(--primary-hover);
+    }
+
+    .btn-primary.is-edit {
+      background: var(--edit);
+    }
+
+    .btn-primary.is-edit:hover {
+      background: var(--edit-hover);
+    }
+
+    .btn-cancel {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
 
     .btn-secondary {
@@ -149,6 +175,14 @@
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
+    }
+
+    .btn-edit-sm {
+      background: transparent;
+      color: var(--edit);
+      border: 1px solid #99f6e4;
+      font-size: 0.8rem;
+      padding: 4px 8px;
     }
 
     .btn-danger {
@@ -213,6 +247,11 @@
       gap: 10px;
     }
 
+    .history-item.active-edit {
+      border-color: var(--edit);
+      background: #f0fdfa;
+    }
+
     .history-date {
       font-size: 0.85rem;
       color: var(--muted);
@@ -227,6 +266,12 @@
       font-size: 0.8rem;
       margin-left: 6px;
       color: var(--muted);
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .backup-row {
@@ -246,7 +291,7 @@
   <div class="app">
     <div class="card">
       <h1>体重トラッカー</h1>
-      <p class="subtitle">過去の日時も指定して登録でき、グラフと履歴は自動で日時順に並びます。</p>
+      <p class="subtitle">過去の日時指定・履歴からの数値や日時の編集に対応しています。</p>
       <div class="summary-row">
         <div class="stat-box">
           <div class="stat-label">最新記録</div>
@@ -263,7 +308,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="formCard">
       <form id="weightForm">
         <div class="form-grid">
           <div class="field">
@@ -271,11 +316,14 @@
             <input type="number" id="weightInput" step="0.1" min="20" max="300" placeholder="例: 65.4" required />
           </div>
           <div class="field">
-            <label for="dateInput">記録日時（さかのぼり可）</label>
+            <label for="dateInput">記録日時</label>
             <input type="datetime-local" id="dateInput" required />
           </div>
           <div class="field full">
-            <button type="submit" class="btn btn-primary">この日時で記録・並び替え</button>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submitBtn">この日時で記録・並び替え</button>
+              <button type="button" class="btn btn-cancel" id="cancelEditBtn" style="display:none;">キャンセル</button>
+            </div>
           </div>
         </div>
       </form>
@@ -321,10 +369,14 @@
     const STORAGE_KEY = "weight_tracker_entries_v1";
     let entries = [];
     let selectedSpan = "30";
+    let editingId = null;
 
+    const formCard = document.getElementById("formCard");
     const weightForm = document.getElementById("weightForm");
     const weightInput = document.getElementById("weightInput");
     const dateInput = document.getElementById("dateInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
     const formStatus = document.getElementById("formStatus");
     const historyList = document.getElementById("historyList");
     const historyRangeLabel = document.getElementById("historyRangeLabel");
@@ -364,7 +416,6 @@
           };
         })
         .filter(Boolean)
-        // 古い順（昇順）に並べる
         .sort((a, b) => a.timeMs - b.timeMs);
     }
 
@@ -380,6 +431,32 @@
     function saveEntries() {
       entries = normalizeAndSort(entries);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    function exitEditMode(resetInputs = true) {
+      editingId = null;
+      formCard.classList.remove("editing-mode");
+      submitBtn.textContent = "この日時で記録・並び替え";
+      submitBtn.classList.remove("is-edit");
+      cancelEditBtn.style.display = "none";
+      if (resetInputs) {
+        weightInput.value = "";
+        dateInput.value = toLocalDatetimeValue(new Date());
+      }
+    }
+
+    function startEditMode(item) {
+      editingId = item.id;
+      weightInput.value = item.weight.toFixed(1);
+      dateInput.value = toLocalDatetimeValue(new Date(item.timeMs));
+      formCard.classList.add("editing-mode");
+      submitBtn.textContent = "変更を保存";
+      submitBtn.classList.add("is-edit");
+      cancelEditBtn.style.display = "inline-block";
+      formStatus.textContent = `${formatDisplayDate(item.timestamp)} の記録を編集中です。`;
+      renderHistory();
+      formCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      weightInput.focus();
     }
 
     function getFilteredEntries() {
@@ -458,7 +535,6 @@
         maxW += margin;
       }
 
-      // 横グリッドとY軸ラベル
       ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 1;
       ctx.fillStyle = "#64748b";
@@ -479,20 +555,18 @@
         ctx.fillText(val.toFixed(1), padLeft - 6, y + 4);
       }
 
-      // X座標計算（日時順・古い順→新しい順）
       const minT = data[0].timeMs;
       const maxT = data[data.length - 1].timeMs;
       const spanT = Math.max(1, maxT - minT);
 
-      const points = data.map((d, idx) => {
+      const points = data.map((d) => {
         const x = data.length === 1
           ? padLeft + plotW / 2
           : padLeft + ((d.timeMs - minT) / spanT) * plotW;
         const y = padTop + ((maxW - d.weight) / (maxW - minW)) * plotH;
-        return { x, y, item: d, idx };
+        return { x, y };
       });
 
-      // 折れ線描画
       ctx.strokeStyle = "#2563eb";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -502,7 +576,6 @@
       });
       ctx.stroke();
 
-      // 点描画
       ctx.fillStyle = "#2563eb";
       points.forEach((pt) => {
         ctx.beginPath();
@@ -510,7 +583,6 @@
         ctx.fill();
       });
 
-      // 最初と最後のX軸日付ラベル
       ctx.fillStyle = "#64748b";
       ctx.font = "11px sans-serif";
       const firstD = new Date(data[0].timeMs);
@@ -538,7 +610,6 @@
         return;
       }
 
-      // 履歴一覧は新しい順に表示しつつ、直前（時系列で1つ前）との差分を計算
       const reversed = [...data].reverse();
       reversed.forEach((item, revIdx) => {
         const prevChronological = revIdx + 1 < reversed.length ? reversed[revIdx + 1] : null;
@@ -550,7 +621,7 @@
         }
 
         const li = document.createElement("li");
-        li.className = "history-item";
+        li.className = "history-item" + (item.id === editingId ? " active-edit" : "");
 
         const left = document.createElement("div");
         const dateDiv = document.createElement("div");
@@ -564,18 +635,35 @@
         left.appendChild(dateDiv);
         left.appendChild(weightDiv);
 
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn-edit-sm";
+        editBtn.textContent = "編集";
+        editBtn.addEventListener("click", () => {
+          startEditMode(item);
+        });
+
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn btn-danger";
         delBtn.textContent = "削除";
         delBtn.addEventListener("click", () => {
+          if (editingId === item.id) {
+            exitEditMode(true);
+          }
           entries = entries.filter((e) => e.id !== item.id);
           saveEntries();
           renderAll();
         });
 
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
         li.appendChild(left);
-        li.appendChild(delBtn);
+        li.appendChild(actions);
         historyList.appendChild(li);
       });
     }
@@ -597,73 +685,30 @@
         return;
       }
 
-      entries.push({
-        id: `${timeMs}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        timestamp: new Date(timeMs).toISOString(),
-        timeMs,
-        weight: Number(weightVal.toFixed(1))
-      });
+      const isoStr = new Date(timeMs).toISOString();
+      const fixedWeight = Number(weightVal.toFixed(1));
 
-      saveEntries();
-      renderAll();
-
-      weightInput.value = "";
-      dateInput.value = toLocalDatetimeValue(new Date());
-      formStatus.textContent = `${formatDisplayDate(new Date(timeMs).toISOString())}（${weightVal.toFixed(1)} kg）で登録し、日時順に更新しました。`;
-    });
-
-    document.getElementById("spanButtons").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-span]");
-      if (!btn) return;
-      selectedSpan = btn.dataset.span;
-      document.querySelectorAll("#spanButtons button").forEach((b) => {
-        b.classList.toggle("active", b === btn);
-      });
-      renderChart();
-      renderHistory();
-    });
-
-    document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `weight_tracker_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    const importFileInput = document.getElementById("importFileInput");
-    document.getElementById("importTriggerBtn").addEventListener("click", () => {
-      importFileInput.click();
-    });
-
-    importFileInput.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          const merged = normalizeAndSort([...entries, ...parsed]);
-          entries = merged;
-          saveEntries();
-          renderAll();
-          formStatus.textContent = "JSONデータを読み込み、日時順に統合しました。";
-        } catch (err) {
-          formStatus.textContent = "JSONファイルの読み込みに失敗しました。";
+      if (editingId) {
+        const targetIndex = entries.findIndex((item) => item.id === editingId);
+        if (targetIndex !== -1) {
+          entries[targetIndex] = {
+            ...entries[targetIndex],
+            timestamp: isoStr,
+            timeMs,
+            weight: fixedWeight
+          };
         }
-        importFileInput.value = "";
-      };
-      reader.readAsText(file);
-    });
-
-    window.addEventListener("resize", renderChart);
-
-    // 初期起動
-    dateInput.value = toLocalDatetimeValue(new Date());
-    loadEntries();
-    renderAll();
-  </script>
-</body>
-</html>
+        saveEntries();
+        exitEditMode(true);
+        renderAll();
+        formStatus.textContent = `${formatDisplayDate(isoStr)}（${fixedWeight.toFixed(1)} kg）に更新しました。`;
+      } else {
+        entries.push({
+          id: `${timeMs}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: isoStr,
+          timeMs,
+          weight: fixedWeight
+        });
+        saveEntries();
+        renderAll();
+        weig
