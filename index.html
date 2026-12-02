@@ -3,408 +3,498 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>体重記録</title>
+  <meta name="theme-color" content="#1e293b" />
+  <title>体重トラッカー</title>
   <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+    }
+
     * {
       box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
-    }
-    body {
       margin: 0;
-      padding: 12px;
-      background: #f5f7fa;
-      color: #222;
+      padding: 0;
     }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
     .app {
       max-width: 600px;
       margin: 0 auto;
-    }
-    .input-card {
-      background: #fff;
-      padding: 12px;
-      border-radius: 10px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+      margin-top: 12px;
     }
-    .input-card label {
-      font-size: 15px;
-      font-weight: bold;
-      white-space: nowrap;
-    }
-    .input-card input {
-      flex: 1;
-      min-width: 0;
-      font-size: 18px;
-      padding: 8px 10px;
-      text-align: center;
-      border: 1px solid #ccc;
+
+    .stat-box {
+      background: var(--bg);
       border-radius: 8px;
+      padding: 10px;
+      text-align: center;
     }
-    .input-card button {
-      font-size: 15px;
-      font-weight: bold;
-      padding: 10px 16px;
-      background: #2e7d32;
-      color: #fff;
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="number"],
+    input[type="datetime-local"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .btn {
       border: none;
       border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
       cursor: pointer;
-      white-space: nowrap;
+      transition: background 0.15s ease;
     }
-    .input-card button:active {
-      opacity: 0.85;
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+      margin-top: 6px;
     }
-    .status {
-      margin: 8px 2px;
-      font-size: 13px;
-      color: #444;
-      min-height: 18px;
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
     }
-    .span-bar {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 4px;
+
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      padding: 7px 10px;
+    }
+
+    .btn-secondary.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      font-size: 0.8rem;
+      padding: 4px 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
-    .span-btn {
-      padding: 8px 2px;
-      font-size: 12px;
-      font-weight: bold;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
-      background: #e9eef3;
-      color: #222;
-      cursor: pointer;
+
+    .span-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
     }
-    .span-btn.active {
-      background: #1976d2;
-      color: #fff;
-      border-color: #1976d2;
+
+    .chart-wrap {
+      width: 100%;
+      height: 220px;
+      position: relative;
     }
-    .chart-card {
-      background: #fff;
-      padding: 8px;
-      border-radius: 10px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-      margin-bottom: 12px;
-    }
+
     canvas {
       width: 100%;
-      height: 300px;
+      height: 100%;
       display: block;
     }
-    .history-card {
-      background: #fff;
-      padding: 10px 12px;
-      border-radius: 10px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-      margin-bottom: 12px;
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 28px 12px;
     }
-    .history-title {
-      font-size: 13px;
-      font-weight: bold;
-      color: #555;
-      margin-bottom: 8px;
-    }
+
     .history-list {
       list-style: none;
-      margin: 0;
-      padding: 0;
-      max-height: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
       overflow-y: auto;
     }
+
     .history-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 4px;
-      border-bottom: 1px solid #eee;
-      font-size: 14px;
-    }
-    .history-item:last-child {
-      border-bottom: none;
-    }
-    .history-meta {
-      display: flex;
-      gap: 10px;
-      align-items: baseline;
-    }
-    .history-date {
-      color: #555;
-      font-size: 13px;
-    }
-    .history-weight {
-      font-weight: bold;
-      font-size: 15px;
-    }
-    .del-btn {
-      background: #ffebee;
-      color: #c62828;
-      border: 1px solid #ef9a9a;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .del-btn:active {
-      background: #ffcdd2;
-    }
-    .empty-history {
-      color: #888;
-      font-size: 13px;
-      padding: 8px 4px;
-    }
-    .backup-card {
-      background: #fff;
       padding: 10px 12px;
-      border-radius: 10px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      gap: 10px;
+    }
+
+    .history-date {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .history-weight {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .history-diff {
+      font-size: 0.8rem;
+      margin-left: 6px;
+      color: var(--muted);
+    }
+
+    .backup-row {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    .backup-btn, .restore-btn {
-      flex: 1;
-      padding: 9px 10px;
-      font-size: 13px;
-      font-weight: bold;
-      border-radius: 8px;
-      cursor: pointer;
-      border: 1px solid #cfd8dc;
-      background: #f8fafc;
-      color: #263238;
-    }
-    .backup-btn:active, .restore-btn:active {
-      background: #eceff1;
+
+    .status-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="input-card">
-      <label for="weightInput">体重 (kg)</label>
-      <input id="weightInput" type="number" step="0.1" min="1" max="300" inputmode="decimal" placeholder="65.4" />
-      <button id="saveBtn" type="button">記録する</button>
+    <div class="card">
+      <h1>体重トラッカー</h1>
+      <p class="subtitle">過去の日時も指定して登録でき、グラフと履歴は自動で日時順に並びます。</p>
+      <div class="summary-row">
+        <div class="stat-box">
+          <div class="stat-label">最新記録</div>
+          <div class="stat-value" id="latestWeight">-- kg</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">前回比</div>
+          <div class="stat-value" id="diffWeight">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">登録件数</div>
+          <div class="stat-value" id="countEntries">0 件</div>
+        </div>
+      </div>
     </div>
 
-    <div id="statusText" class="status"></div>
-
-    <div class="span-bar" id="spanBar">
-      <button class="span-btn" data-span="当日" type="button">当日</button>
-      <button class="span-btn" data-span="1週間" type="button">1週間</button>
-      <button class="span-btn active" data-span="1カ月" type="button">1カ月</button>
-      <button class="span-btn" data-span="3カ月" type="button">3カ月</button>
-      <button class="span-btn" data-span="半年" type="button">半年</button>
-      <button class="span-btn" data-span="1年" type="button">1年</button>
+    <div class="card">
+      <form id="weightForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="weightInput">体重 (kg)</label>
+            <input type="number" id="weightInput" step="0.1" min="20" max="300" placeholder="例: 65.4" required />
+          </div>
+          <div class="field">
+            <label for="dateInput">記録日時（さかのぼり可）</label>
+            <input type="datetime-local" id="dateInput" required />
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn btn-primary">この日時で記録・並び替え</button>
+          </div>
+        </div>
+      </form>
+      <p class="status-note" id="formStatus"></p>
     </div>
 
-    <div class="chart-card">
-      <canvas id="weightChart"></canvas>
+    <div class="card">
+      <div class="toolbar">
+        <strong>推移グラフ</strong>
+        <div class="span-group" id="spanButtons">
+          <button type="button" class="btn btn-secondary" data-span="7">7日</button>
+          <button type="button" class="btn btn-secondary active" data-span="30">30日</button>
+          <button type="button" class="btn btn-secondary" data-span="90">90日</button>
+          <button type="button" class="btn btn-secondary" data-span="all">全期間</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="weightChart"></canvas>
+      </div>
     </div>
 
-    <div class="history-card">
-      <div class="history-title">記録履歴（新しい順）</div>
-      <ul id="historyList" class="history-list"></ul>
+    <div class="card">
+      <div class="toolbar">
+        <strong>履歴一覧（新しい順）</strong>
+        <span class="subtitle" id="historyRangeLabel"></span>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
     </div>
 
-    <div class="backup-card">
-      <button id="exportBtn" class="backup-btn" type="button">JSONバックアップ</button>
-      <button id="importBtn" class="restore-btn" type="button">JSON復元</button>
-      <input id="importFile" type="file" accept=".json,application/json" style="display: none;" />
+    <div class="card">
+      <div class="toolbar">
+        <strong>データバックアップ（JSON）</strong>
+      </div>
+      <div class="backup-row">
+        <button type="button" class="btn btn-secondary" id="exportBtn">JSON書き出し</button>
+        <button type="button" class="btn btn-secondary" id="importTriggerBtn">JSON読み込み</button>
+        <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;" />
+      </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "simple_weight_records_v1";
-    let records = loadRecords();
-    let currentSpan = "1カ月";
+    const STORAGE_KEY = "weight_tracker_entries_v1";
+    let entries = [];
+    let selectedSpan = "30";
 
-    function loadRecords() {
+    const weightForm = document.getElementById("weightForm");
+    const weightInput = document.getElementById("weightInput");
+    const dateInput = document.getElementById("dateInput");
+    const formStatus = document.getElementById("formStatus");
+    const historyList = document.getElementById("historyList");
+    const historyRangeLabel = document.getElementById("historyRangeLabel");
+    const canvas = document.getElementById("weightChart");
+    const ctx = canvas.getContext("2d");
+
+    function toLocalDatetimeValue(dateObj = new Date()) {
+      const pad = (n) => String(n).padStart(2, "0");
+      const y = dateObj.getFullYear();
+      const m = pad(dateObj.getMonth() + 1);
+      const d = pad(dateObj.getDate());
+      const h = pad(dateObj.getHours());
+      const min = pad(dateObj.getMinutes());
+      return `${y}-${m}-${d}T${h}:${min}`;
+    }
+
+    function formatDisplayDate(isoStr) {
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return isoStr;
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function normalizeAndSort(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .map((item, idx) => {
+          const weightNum = Number(item.weight);
+          const rawDate = item.timestamp || item.date || item.datetime;
+          const timeMs = new Date(rawDate).getTime();
+          if (!Number.isFinite(weightNum) || Number.isNaN(timeMs)) return null;
+          return {
+            id: item.id || `${timeMs}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+            timestamp: new Date(timeMs).toISOString(),
+            timeMs,
+            weight: Number(weightNum.toFixed(1))
+          };
+        })
+        .filter(Boolean)
+        // 古い順（昇順）に並べる
+        .sort((a, b) => a.timeMs - b.timeMs);
+    }
+
+    function loadEntries() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(parsed)) return [];
-        return parsed
-          .filter((item) => item && typeof item.timestamp === "number" && typeof item.weight === "number")
-          .map((item, idx) => ({
-            id: item.id || `${item.timestamp}_${idx}`,
-            timestamp: item.timestamp,
-            weight: item.weight
-          }));
+        const saved = localStorage.getItem(STORAGE_KEY);
+        entries = saved ? normalizeAndSort(JSON.parse(saved)) : [];
       } catch (e) {
-        return [];
+        entries = [];
       }
     }
 
-    function saveRecords() {
-      records.sort((a, b) => a.timestamp - b.timestamp);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    function saveEntries() {
+      entries = normalizeAndSort(entries);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
     }
 
-    function formatDateTime(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      const hh = String(dateObj.getHours()).padStart(2, "0");
-      const mm = String(dateObj.getMinutes()).padStart(2, "0");
-      return `${y}/${m}/${d} ${hh}:${mm}`;
+    function getFilteredEntries() {
+      if (selectedSpan === "all") return entries;
+      const days = Number(selectedSpan);
+      if (!Number.isFinite(days)) return entries;
+      const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+      return entries.filter((item) => item.timeMs >= cutoff);
     }
 
-    function formatDateOnly(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}/${m}/${d}`;
-    }
+    function renderSummary() {
+      const latestEl = document.getElementById("latestWeight");
+      const diffEl = document.getElementById("diffWeight");
+      const countEl = document.getElementById("countEntries");
 
-    function getStartDate(now) {
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-      const dayMs = 24 * 60 * 60 * 1000;
-      switch (currentSpan) {
-        case "当日":
-          return todayStart;
-        case "1週間":
-          return new Date(todayStart.getTime() - 6 * dayMs);
-        case "1カ月":
-          return new Date(todayStart.getTime() - 29 * dayMs);
-        case "3カ月":
-          return new Date(todayStart.getTime() - 89 * dayMs);
-        case "半年":
-          return new Date(todayStart.getTime() - 181 * dayMs);
-        case "1年":
-          return new Date(todayStart.getTime() - 364 * dayMs);
-        default:
-          return new Date(todayStart.getTime() - 29 * dayMs);
-      }
-    }
+      countEl.textContent = `${entries.length} 件`;
 
-    function buildSeries() {
-      const sorted = [...records].sort((a, b) => a.timestamp - b.timestamp);
-      const now = new Date();
-      const startDate = getStartDate(now);
-
-      if (currentSpan === "当日") {
-        const labels = [];
-        const weights = [];
-        for (const item of sorted) {
-          const dt = new Date(item.timestamp);
-          if (dt >= startDate) {
-            const hh = String(dt.getHours()).padStart(2, "0");
-            const mm = String(dt.getMinutes()).padStart(2, "0");
-            labels.push(`${formatDateOnly(dt)} ${hh}:${mm}`);
-            weights.push(item.weight);
-          }
-        }
-        return { labels, weights };
-      }
-
-      // 記録が入った日だけ抽出（同日に複数回ある場合はその日の最新値を採用）
-      const dailyMap = new Map();
-      for (const item of sorted) {
-        const dt = new Date(item.timestamp);
-        const dayStart = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 0, 0, 0, 0);
-        if (dayStart >= startDate) {
-          const key = dayStart.getTime();
-          dailyMap.set(key, {
-            label: formatDateOnly(dayStart),
-            weight: item.weight
-          });
-        }
-      }
-
-      const sortedKeys = [...dailyMap.keys()].sort((a, b) => a - b);
-      const labels = sortedKeys.map((k) => dailyMap.get(k).label);
-      const weights = sortedKeys.map((k) => dailyMap.get(k).weight);
-      return { labels, weights };
-    }
-
-    function updateStatus() {
-      const statusEl = document.getElementById("statusText");
-      if (!records.length) {
-        statusEl.textContent = "まだ記録がありません。体重を入力してください。";
+      if (entries.length === 0) {
+        latestEl.textContent = "-- kg";
+        diffEl.textContent = "--";
+        diffEl.style.color = "var(--text)";
         return;
       }
-      const sorted = [...records].sort((a, b) => a.timestamp - b.timestamp);
-      const latest = sorted[sorted.length - 1];
-      statusEl.textContent = `最新記録: ${formatDateTime(new Date(latest.timestamp))}  →  ${latest.weight} kg`;
+
+      const latest = entries[entries.length - 1];
+      latestEl.textContent = `${latest.weight.toFixed(1)} kg`;
+
+      if (entries.length >= 2) {
+        const prev = entries[entries.length - 2];
+        const diff = Number((latest.weight - prev.weight).toFixed(1));
+        const sign = diff > 0 ? "+" : "";
+        diffEl.textContent = `${sign}${diff.toFixed(1)} kg`;
+        diffEl.style.color = diff > 0 ? "#dc2626" : diff < 0 ? "#16a34a" : "var(--text)";
+      } else {
+        diffEl.textContent = "±0.0 kg";
+        diffEl.style.color = "var(--text)";
+      }
     }
 
-    function drawChart() {
-      const canvas = document.getElementById("weightChart");
+    function renderChart() {
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
-      const width = Math.max(260, rect.width);
-      const height = Math.max(200, rect.height);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-
-      const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
+      const width = rect.width;
+      const height = rect.height;
       ctx.clearRect(0, 0, width, height);
 
-      const { labels, weights } = buildSeries();
-
-      if (!labels.length) {
-        ctx.fillStyle = "#777";
-        ctx.font = "14px sans-serif";
+      const data = getFilteredEntries();
+      if (data.length === 0) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "13px sans-serif";
         ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(`データがありません（${currentSpan}）`, width / 2, height / 2);
+        ctx.fillText("表示するデータがありません", width / 2, height / 2);
         return;
       }
 
-      const padLeft = 52;
-      const padRight = 18;
-      const padTop = 18;
-      const padBottom = 56;
-      const plotW = Math.max(40, width - padLeft - padRight);
-      const plotH = Math.max(40, height - padTop - padBottom);
+      const padLeft = 44;
+      const padRight = 14;
+      const padTop = 16;
+      const padBottom = 28;
+      const plotW = Math.max(10, width - padLeft - padRight);
+      const plotH = Math.max(10, height - padTop - padBottom);
 
-      let minVal = Math.min(...weights);
-      let maxVal = Math.max(...weights);
-      if (minVal === maxVal) {
-        minVal -= 1;
-        maxVal += 1;
+      const weights = data.map((d) => d.weight);
+      let minW = Math.min(...weights);
+      let maxW = Math.max(...weights);
+      if (minW === maxW) {
+        minW -= 1;
+        maxW += 1;
       } else {
-        const margin = (maxVal - minVal) * 0.15;
-        minVal = Math.floor((minVal - margin) * 10) / 10;
-        maxVal = Math.ceil((maxVal + margin) * 10) / 10;
+        const margin = (maxW - minW) * 0.15;
+        minW -= margin;
+        maxW += margin;
       }
 
-      const ySteps = 4;
+      // 横グリッドとY軸ラベル
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#64748b";
       ctx.font = "11px sans-serif";
       ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
 
-      for (let i = 0; i <= ySteps; i++) {
-        const ratio = i / ySteps;
-        const val = minVal + (maxVal - minVal) * (1 - ratio);
-        const y = padTop + plotH * ratio;
+      const ticks = 4;
+      for (let i = 0; i <= ticks; i++) {
+        const ratio = i / ticks;
+        const y = padTop + plotH * (1 - ratio);
+        const val = minW + (maxW - minW) * ratio;
 
-        ctx.strokeStyle = "#e6eaef";
-        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(padLeft, y);
-        ctx.lineTo(padLeft + plotW, y);
+        ctx.lineTo(width - padRight, y);
         ctx.stroke();
 
-        ctx.fillStyle = "#555";
-        ctx.fillText(`${val.toFixed(1)}`, padLeft - 8, y);
+        ctx.fillText(val.toFixed(1), padLeft - 6, y + 4);
       }
 
-      const n = labels.length;
-      const points = weights.map((w, idx) => {
-        const x = n === 1 ? padLeft + plotW / 2 : padLeft + (plotW * idx) / (n - 1);
-        const yRatio = (w - minVal) / (maxVal - minVal);
-        const y = padTop + plotH * (1 - yRatio);
-        return { x, y, label: labels[idx], weight: w };
+      // X座標計算（日時順・古い順→新しい順）
+      const minT = data[0].timeMs;
+      const maxT = data[data.length - 1].timeMs;
+      const spanT = Math.max(1, maxT - minT);
+
+      const points = data.map((d, idx) => {
+        const x = data.length === 1
+          ? padLeft + plotW / 2
+          : padLeft + ((d.timeMs - minT) / spanT) * plotW;
+        const y = padTop + ((maxW - d.weight) / (maxW - minW)) * plotH;
+        return { x, y, item: d, idx };
       });
 
-      ctx.strokeStyle = "#1976d2";
-      ctx.lineWidth = 2.2;
+      // 折れ線描画
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       points.forEach((pt, idx) => {
         if (idx === 0) ctx.moveTo(pt.x, pt.y);
@@ -412,223 +502,168 @@
       });
       ctx.stroke();
 
+      // 点描画
+      ctx.fillStyle = "#2563eb";
       points.forEach((pt) => {
-        ctx.fillStyle = "#1976d2";
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
         ctx.fill();
-
-        if (n <= 12) {
-          ctx.fillStyle = "#222";
-          ctx.font = "11px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "bottom";
-          ctx.fillText(`${pt.weight}`, pt.x, pt.y - 7);
-        }
       });
 
-      const maxTicks = 6;
-      const step = n <= maxTicks ? 1 : Math.ceil(n / maxTicks);
-      const tickIndices = [];
-      for (let i = 0; i < n; i += step) {
-        tickIndices.push(i);
-      }
-      if (tickIndices[tickIndices.length - 1] !== n - 1) {
-        tickIndices.push(n - 1);
-      }
+      // 最初と最後のX軸日付ラベル
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px sans-serif";
+      const firstD = new Date(data[0].timeMs);
+      const lastD = new Date(data[data.length - 1].timeMs);
+      const fmtShort = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
 
-      ctx.fillStyle = "#444";
-      ctx.font = "10px sans-serif";
-      ctx.textAlign = "right";
-      ctx.textBaseline = "top";
-
-      tickIndices.forEach((idx) => {
-        const pt = points[idx];
-        ctx.save();
-        ctx.translate(pt.x, padTop + plotH + 8);
-        ctx.rotate(-Math.PI / 5);
-        ctx.fillText(pt.label, 0, 0);
-        ctx.restore();
-      });
+      ctx.textAlign = "left";
+      ctx.fillText(fmtShort(firstD), padLeft, height - 8);
+      if (data.length > 1) {
+        ctx.textAlign = "right";
+        ctx.fillText(fmtShort(lastD), width - padRight, height - 8);
+      }
     }
 
     function renderHistory() {
-      const listEl = document.getElementById("historyList");
-      listEl.innerHTML = "";
+      const data = getFilteredEntries();
+      historyRangeLabel.textContent = `表示: ${data.length}件`;
+      historyList.innerHTML = "";
 
-      if (!records.length) {
-        const empty = document.createElement("li");
-        empty.className = "empty-history";
-        empty.textContent = "記録履歴はありません。";
-        listEl.appendChild(empty);
+      if (data.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-msg";
+        empty.textContent = "まだ記録がありません。上のフォームから体重を登録してください。";
+        historyList.appendChild(empty);
         return;
       }
 
-      const newestFirst = [...records].sort((a, b) => b.timestamp - a.timestamp);
-      newestFirst.forEach((item) => {
+      // 履歴一覧は新しい順に表示しつつ、直前（時系列で1つ前）との差分を計算
+      const reversed = [...data].reverse();
+      reversed.forEach((item, revIdx) => {
+        const prevChronological = revIdx + 1 < reversed.length ? reversed[revIdx + 1] : null;
+        let diffText = "";
+        if (prevChronological) {
+          const diff = Number((item.weight - prevChronological.weight).toFixed(1));
+          const sign = diff > 0 ? "+" : "";
+          diffText = `(${sign}${diff.toFixed(1)}kg)`;
+        }
+
         const li = document.createElement("li");
         li.className = "history-item";
 
-        const meta = document.createElement("div");
-        meta.className = "history-meta";
+        const left = document.createElement("div");
+        const dateDiv = document.createElement("div");
+        dateDiv.className = "history-date";
+        dateDiv.textContent = formatDisplayDate(item.timestamp);
 
-        const dateSpan = document.createElement("span");
-        dateSpan.className = "history-date";
-        dateSpan.textContent = formatDateTime(new Date(item.timestamp));
+        const weightDiv = document.createElement("div");
+        weightDiv.className = "history-weight";
+        weightDiv.innerHTML = `${item.weight.toFixed(1)} kg<span class="history-diff">${diffText}</span>`;
 
-        const weightSpan = document.createElement("span");
-        weightSpan.className = "history-weight";
-        weightSpan.textContent = `${item.weight} kg`;
-
-        meta.appendChild(dateSpan);
-        meta.appendChild(weightSpan);
+        left.appendChild(dateDiv);
+        left.appendChild(weightDiv);
 
         const delBtn = document.createElement("button");
-        delBtn.className = "del-btn";
         delBtn.type = "button";
+        delBtn.className = "btn btn-danger";
         delBtn.textContent = "削除";
         delBtn.addEventListener("click", () => {
-          deleteRecordWithConfirm(item);
+          entries = entries.filter((e) => e.id !== item.id);
+          saveEntries();
+          renderAll();
         });
 
-        li.appendChild(meta);
+        li.appendChild(left);
         li.appendChild(delBtn);
-        listEl.appendChild(li);
+        historyList.appendChild(li);
       });
     }
 
-    function deleteRecordWithConfirm(item) {
-      const label = `${formatDateTime(new Date(item.timestamp))}（${item.weight} kg）`;
-      if (!confirm(`以下の記録を削除しますか？\n${label}`)) {
-        return;
-      }
-      records = records.filter((r) => r.id !== item.id);
-      saveRecords();
-      refreshAll();
+    function renderAll() {
+      renderSummary();
+      renderChart();
+      renderHistory();
     }
 
-    function exportBackup() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      const payload = {
-        app: "simple_weight_tracker",
-        exportedAt: now.toISOString(),
-        records: [...records].sort((a, b) => a.timestamp - b.timestamp)
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    weightForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const weightVal = Number(weightInput.value);
+      const dateVal = dateInput.value;
+      const timeMs = new Date(dateVal).getTime();
+
+      if (!Number.isFinite(weightVal) || weightVal <= 0 || Number.isNaN(timeMs)) {
+        formStatus.textContent = "体重と日時を正しく入力してください。";
+        return;
+      }
+
+      entries.push({
+        id: `${timeMs}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date(timeMs).toISOString(),
+        timeMs,
+        weight: Number(weightVal.toFixed(1))
+      });
+
+      saveEntries();
+      renderAll();
+
+      weightInput.value = "";
+      dateInput.value = toLocalDatetimeValue(new Date());
+      formStatus.textContent = `${formatDisplayDate(new Date(timeMs).toISOString())}（${weightVal.toFixed(1)} kg）で登録し、日時順に更新しました。`;
+    });
+
+    document.getElementById("spanButtons").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-span]");
+      if (!btn) return;
+      selectedSpan = btn.dataset.span;
+      document.querySelectorAll("#spanButtons button").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      renderChart();
+      renderHistory();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `weight_backup_${y}-${m}-${d}.json`;
-      document.body.appendChild(a);
+      a.download = `weight_tracker_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
+      URL.revokeObjectURL(url);
+    });
 
-    function importBackup(file) {
+    const importFileInput = document.getElementById("importFileInput");
+    document.getElementById("importTriggerBtn").addEventListener("click", () => {
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(String(reader.result || ""));
-          const rawList = Array.isArray(parsed)
-            ? parsed
-            : Array.isArray(parsed.records)
-              ? parsed.records
-              : null;
-
-          if (!rawList) {
-            alert("対応していないJSON形式です。");
-            return;
-          }
-
-          const validItems = rawList
-            .filter((item) => item && typeof item.timestamp === "number" && typeof item.weight === "number" && item.weight > 0 && item.weight <= 300)
-            .map((item, idx) => ({
-              id: item.id || `${item.timestamp}_${idx}`,
-              timestamp: item.timestamp,
-              weight: Math.round(item.weight * 10) / 10
-            }));
-
-          if (!validItems.length) {
-            alert("読み込める体重データが見つかりませんでした。");
-            return;
-          }
-
-          const existingIds = new Set(records.map((r) => r.id));
-          let addedCount = 0;
-          for (const item of validItems) {
-            if (!existingIds.has(item.id)) {
-              records.push(item);
-              existingIds.add(item.id);
-              addedCount += 1;
-            }
-          }
-
-          saveRecords();
-          refreshAll();
-          alert(`復元完了（新規追加: ${addedCount}件 / 合計: ${records.length}件）`);
+          const parsed = JSON.parse(String(reader.result));
+          const merged = normalizeAndSort([...entries, ...parsed]);
+          entries = merged;
+          saveEntries();
+          renderAll();
+          formStatus.textContent = "JSONデータを読み込み、日時順に統合しました。";
         } catch (err) {
-          alert("JSONファイルの読み込みに失敗しました。");
+          formStatus.textContent = "JSONファイルの読み込みに失敗しました。";
         }
+        importFileInput.value = "";
       };
       reader.readAsText(file);
-    }
-
-    function refreshAll() {
-      updateStatus();
-      drawChart();
-      renderHistory();
-    }
-
-    function handleAdd() {
-      const input = document.getElementById("weightInput");
-      const val = parseFloat(input.value);
-      if (Number.isNaN(val) || val <= 0 || val > 300) {
-        alert("正しい数値（例: 65.4）を入力してください。");
-        return;
-      }
-      const rounded = Math.round(val * 10) / 10;
-      const nowTs = Date.now();
-      records.push({
-        id: `${nowTs}_${Math.random().toString(36).slice(2, 7)}`,
-        timestamp: nowTs,
-        weight: rounded
-      });
-      saveRecords();
-      input.value = "";
-      refreshAll();
-    }
-
-    document.getElementById("saveBtn").addEventListener("click", handleAdd);
-    document.getElementById("weightInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleAdd();
     });
 
-    document.querySelectorAll(".span-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentSpan = btn.dataset.span;
-        document.querySelectorAll(".span-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        drawChart();
-      });
-    });
+    window.addEventListener("resize", renderChart);
 
-    document.getElementById("exportBtn").addEventListener("click", exportBackup);
-    const importFileInput = document.getElementById("importFile");
-    document.getElementById("importBtn").addEventListener("click", () => {
-      importFileInput.value = "";
-      importFileInput.click();
-    });
-    importFileInput.addEventListener("change", (e) => {
-      importBackup(e.target.files && e.target.files[0]);
-    });
-
-    window.addEventListener("resize", drawChart);
-    refreshAll();
+    // 初期起動
+    dateInput.value = toLocalDatetimeValue(new Date());
+    loadEntries();
+    renderAll();
   </script>
 </body>
 </html>
